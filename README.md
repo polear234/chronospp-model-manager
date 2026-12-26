@@ -29,9 +29,26 @@ Packages are self-contained `.chm` archives with a `chm.json` manifest. `chmm` v
 - **Install registry** — Records each package's source, version, and import name in `~/.chronos/packages/.chmm-registry.json`; packages installed by older Chronospp versions are discovered automatically.
 - **Repository search and package info** — Lists installed packages, searches the repository index, and prints a package's description and bundled Markdown description files.
 - **Import-aware layout** — Installs each package under its `import` name so `import "name"` works directly in Chronospp.
-- **Portable binaries** — Standalone builds are provided for Linux, macOS, and Windows on amd64 and arm64.
+- **Installers and portable binaries** — Windows MSI installers and Linux deb packages add `chmm` to `PATH`; standalone binaries are also provided for Linux, macOS, and Windows on amd64 and arm64.
 
 ## Installation
+
+### Windows (MSI)
+
+Download `chmm-0.2.0-windows-amd64.msi` (or `chmm-0.2.0-windows-arm64.msi`) from [Releases](https://github.com/polear234/chronospp-model-manager/releases) and run it. The installer places `chmm.exe` in `Program Files\Chronospp Model Manager`, adds it to the system `PATH`, and can be upgraded or uninstalled from Windows Settings.
+
+### Linux (deb)
+
+Download `chmm_0.2.0_amd64.deb` (or `chmm_0.2.0_arm64.deb`) and install it with:
+
+```bash
+sudo apt install ./chmm_0.2.0_amd64.deb
+chmm --version
+```
+
+`sudo dpkg -i ./chmm_0.2.0_amd64.deb` works as well.
+
+### Portable binary
 
 Download the binary for your platform from [Releases](https://github.com/polear234/chronospp-model-manager/releases), then put it on your `PATH`:
 
@@ -51,7 +68,7 @@ To build from source instead:
 ```bash
 git clone https://github.com/polear234/chronospp-model-manager.git
 cd chronospp-model-manager
-go build -trimpath -ldflags "-s -w -X main.version=0.1.0" -o chmm ./cmd/chmm
+go build -trimpath -ldflags "-s -w -X main.version=0.2.0" -o chmm ./cmd/chmm
 ./chmm --version
 ```
 

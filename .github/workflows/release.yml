@@ -60,8 +60,108 @@ jobs:
           path: dist/*
           retention-days: 7
 
-  release:
+  package-windows:
     needs: build
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        arch: [ amd64, arm64 ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-windows-${{ matrix.arch }}
+          path: dist
+      - name: Locate WiX Toolset
+        id: wix
+        shell: pwsh
+        run: |
+          $c = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\candle.exe" -ErrorAction SilentlyContinue |
+               Select-Object -First 1
+          if (-not $c) {
+            Write-Host "WiX not found; installing WiX Toolset 3.14.1"
+            choco install wixtoolset --version=3.14.1 -y --no-progress
+            $c = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\candle.exe" |
+                 Select-Object -First 1
+          }
+          "bin=$($c.DirectoryName)" >> $env:GITHUB_OUTPUT
+          Write-Host "WiX: $($c.DirectoryName)"
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $VERSION = $env:GITHUB_REF_NAME -replace '^v',''
+          } else {
+            $VERSION = ((Select-String -Path Makefile -Pattern '^VERSION\s*:=').Line -split ':=')[1].Trim()
+          }
+          $MSI_VERSION = ($VERSION -split '-')[0]
+          $wix = "${{ steps.wix.outputs.bin }}"
+          $src = "$PWD\dist\chmm-windows-${{ matrix.arch }}.exe"
+          $lic = "$PWD\scripts\msi\LICENSE.rtf"
+          if (-not (Test-Path $src)) { throw "missing chmm binary: $src" }
+          New-Item -ItemType Directory -Force -Path obj | Out-Null
+          & "$wix\candle.exe" -dsource="$src" -dversion="$MSI_VERSION" `
+            -darch="${{ matrix.arch }}" -dlicense="$lic" `
+            -out "obj\chmm-${{ matrix.arch }}.wixobj" scripts/msi/chmm.wxs
+          if ($LASTEXITCODE -ne 0) { throw "candle failed" }
+          & "$wix\light.exe" -ext WixUIExtension `
+            -out "dist/chmm-$VERSION-windows-${{ matrix.arch }}.msi" `
+            "obj\chmm-${{ matrix.arch }}.wixobj"
+          if ($LASTEXITCODE -ne 0) { throw "light failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-msi-${{ matrix.arch }}
+          path: dist/*.msi
+          retention-days: 7
+
+  package-deb:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [ amd64, arm64 ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-${{ matrix.arch }}
+          path: dist
+      - name: Build deb
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(grep -E '^VERSION *:=' Makefile | sed 's/.*:= *//')"
+          fi
+          ARCH="${{ matrix.arch }}"
+          PKG="$(mktemp -d)"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/local/bin"
+          cp "dist/chmm-linux-$ARCH" "$PKG/usr/local/bin/chmm"
+          chmod 755 "$PKG/usr/local/bin/chmm"
+          cat > "$PKG/DEBIAN/control" <<EOF
+          Package: chmm
+          Version: $VERSION
+          Section: utils
+          Priority: optional
+          Architecture: $ARCH
+          Maintainer: Chronospp Contributors <chronos@example.com>
+          Depends: libc6
+          Homepage: https://github.com/polear234/chronospp-model-manager
+          Description: package manager for Chronospp modules
+           chmm installs, updates, and removes Chronospp modules from repositories,
+           URLs, and local .chm packages.
+          EOF
+          dpkg-deb --build --root-owner-group "$PKG" \
+            "dist/chmm_${VERSION}_${ARCH}.deb"
+          rm -rf "$PKG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-deb-${{ matrix.arch }}
+          path: dist/*.deb
+          retention-days: 7
+
+  release:
+    needs: [ build, package-windows, package-deb ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -82,4 +182,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "chronospp-model-manager $GITHUB_REF_NAME" \
-            --notes "Standalone builds of chmm, the Chronospp model manager. Download the binary for your platform and place it on PATH."
+            --notes "Chronospp Model Manager $GITHUB_REF_NAME. Windows MSI installers, Linux deb packages, and portable binaries for linux/darwin/windows amd64/arm64 are included."

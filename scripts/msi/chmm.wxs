@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Windows installer definition for chmm (WiX Toolset v3).
+
+  candle.exe -dsource=chmm-windows-amd64.exe -dversion=0.2.0 ^
+    -darch=amd64 -dlicense=scripts\msi\LICENSE.rtf ^
+    -out obj\chmm-amd64.wixobj scripts\msi\chmm.wxs
+  light.exe -ext WixUIExtension -out chmm-0.2.0-windows-amd64.msi ^
+    obj\chmm-amd64.wixobj
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?ifndef arch ?>
+  <?define arch = "amd64" ?>
+  <?endif?>
+  <Product Id="*"
+           Name="Chronospp Model Manager"
+           Language="1033"
+           Version="$(var.version)"
+           Manufacturer="Chronospp Contributors"
+           UpgradeCode="9B6E2F4A-7C1D-4E8F-A3B5-6D0C2E9F1A74">
+
+    <?if $(var.arch) = "arm64" ?>
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="arm64" />
+    <?else?>
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
+    <?endif?>
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Chronospp Model Manager is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <UIRef Id="WixUI_Minimal" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="Chronospp Model Manager has been installed successfully.&#xD;&#xA;&#xD;&#xA;Open a new terminal and type: chmm" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.license)" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="Chronospp Model Manager">
+          <Component Id="ChmmExe" Guid="*" Win64="yes">
+            <File Id="ChmmExeFile" Source="$(var.source)" Name="chmm.exe" KeyPath="yes" />
+            <Environment Id="PathEnv"
+                         Name="PATH"
+                         Value="[INSTALLDIR]"
+                         Permanent="no"
+                         Part="last"
+                         Action="set"
+                         System="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="MainFeature" Title="Chronospp Model Manager" Level="1">
+      <ComponentRef Id="ChmmExe" />
+    </Feature>
+  </Product>
+</Wix>
