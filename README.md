@@ -12,6 +12,10 @@
   <a href="https://github.com/polear234/chronospp-packages">Package repository</a>
 </p>
 
+<p align="center">
+  <img src="docs/logo.svg" alt="Chronospp Model Manager" width="180" />
+</p>
+
 ---
 
 ## What is Chronospp Model Manager?
@@ -61,7 +65,7 @@ chmm --version
 
 On Windows, download `chmm-windows-amd64.exe` (or `chmm-windows-arm64.exe`), rename it to `chmm.exe`, and place it in a directory on your `PATH`.
 
-The Chronospp installer also installs `chmm` alongside `chpp`, so a normal Chronospp installation already includes the model manager.
+The Chronospp CLI checks for `chmm` when it starts and installs the latest release automatically if it is missing. Chronospp's Windows MSI/portable ZIP and Linux deb packages also bundle `chmm`, so a normal Chronospp installation includes the model manager.
 
 To build from source instead:
 

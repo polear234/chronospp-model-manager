@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+  <!-- Chronospp Model Manager: a package box with an M -->
+  <rect width="100" height="100" rx="22" fill="#0D1117"/>
+  <path d="M50 16 L82 33 L82 67 L50 84 L18 67 L18 33 Z"
+        fill="#161B22" stroke="#3DDCAE" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M18 33 L50 50 L82 33"
+        fill="none" stroke="#3DDCAE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33 65 L33 43 L50 58 L67 43 L67 65"
+        fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
